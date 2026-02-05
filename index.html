@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<title>100 de liceeni au zis</title>
+
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+<style>
+body {
+  margin: 0;
+  font-family: Georgia, serif;
+  background: radial-gradient(circle, #740e0e 50%, #12001f 100%);
+  color: white;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  text-align: center;
+  overflow: hidden;
+}
+
+#confetti {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 0;
+}
+
+#total {
+  width: 300px;
+  height: 100px;
+  background: linear-gradient(#606061, #979698);
+  border-radius: 50px;
+  font-size: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 25px black;
+  margin-bottom: 40px;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px;
+  justify-items: center;
+  align-items: center;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 25px;
+  align-items: center;
+}
+
+.card {
+  width: 280px;
+  height: 120px;
+  perspective: 1000px;
+  cursor: pointer;
+}
+
+.inner {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(#5544a7, #110637);
+  border-radius: 25px;
+  box-shadow: 0 0 15px black;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  transition: transform 0.6s;
+  transform-style: preserve-3d;
+}
+
+.card.flipped .inner {
+  transform: rotateY(180deg);
+}
+
+.front, .back {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  backface-visibility: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 10px;
+  color: white;
+  text-align: center;
+}
+
+.front {
+  font-size: 32px;
+  font-weight: bold;
+}
+
+.back {
+  transform: rotateY(180deg);
+  flex-direction: column;
+  justify-content: center;
+}
+
+.back span:first-child {
+  margin-bottom: 10px;
+  font-size: 26px;
+  font-weight: bold;
+}
+
+.points {
+  font-weight: bold;
+  font-size: 36px;
+  color: #FFD700; /* auriu pentru puncte */
+}
+</style>
+</head>
+<body>
+
+<canvas id="confetti"></canvas>
+
+<h2 id="question" style="font-size:36px; margin-bottom:20px;"></h2>
+<div id="total">0</div>
+<div class="board"></div>
+
+<script>
+// CONFETTI
+const confettiCanvas = document.getElementById("confetti");
+const myConfetti = confetti.create(confettiCanvas, { resize: true, useWorker: true });
+function fireConfetti() {
+  myConfetti({ particleCount: 90, spread: 140, startVelocity: 35, gravity: 0.8, origin: { y: 0.6 } });
+}
+
+// RUNDĂ
+const rounds = [
+  {
+    question: "Runda 1",
+    answers: [
+      { text: "a adormit", points: 38 },
+      { text: "nu a auzit alarma", points: 22 },
+      { text: "a pierdut autobuzul", points: 21 },
+      { text: "nu avea chef să vină", points: 10 },
+      { text: "a stat pe telefon", points: 5 },
+      { text: "a vorbit prea mult cu prietenii", points: 4 }
+    ]
+  },
+  {
+    question: "Runda 2",
+    answers: [
+      { text: "am uitat caietul", points: 37 },
+      { text: "n-am înțeles cerința", points: 29 },
+      { text: "am avut prea multe teme", points: 16 },
+      { text: "am fost ocupat", points: 10 },
+      { text: "s-a stins lumina acasă", points: 4 },
+      { text: "am crezut că este opțional", points: 4 }
+    ]
+  },
+  {
+    question: "Runda 3",
+    answers: [
+      { text: "cât mai e până sună?", points: 41 },
+      { text: "ce pagină?", points: 20 },
+      { text: "dă-mi și mie 5 lei", points: 11 },
+      { text: "nu eu!", points: 10 },
+      { text: "scuzați-mă, vă rog doamna profesoară", points: 9 },
+      { text: "n-am făcut tema", points: 9 }
+    ]
+  },
+  {
+    question: "Runda 4",
+    answers: [
+      { text: "se uită după ajutor", points: 42 },
+      { text: "încearcă să se schimbe cu colegul", points: 22 },
+      { text: "spune că tabla e murdară", points: 11 },
+      { text: "vorbește prea repede", points: 10 },
+      { text: "se împiedică pe drum", points: 9 },
+      { text: "se preface că nu a auzit nimic", points: 6 }
+    ]
+  },
+  {
+    question: "Runda 5",
+    answers: [
+      { text: "își ascunde telefonul", points: 26 },
+      { text: "se preface că scrie în caiet", points: 20 },
+      { text: "încearcă să nu facă contact vizual cu profesorul", points: 20 },
+      { text: "se uită în manual", points: 16 },
+      { text: "încearcă să pară că a înțeles tema", points: 10 },
+      { text: "se încordează", points: 8 }
+    ]
+  }
+];
+
+let currentRound = 0;
+let total = 0;
+
+function renderRound() {
+  total = 0;
+  document.getElementById("total").innerText = total;
+  document.getElementById("question").innerText = rounds[currentRound].question;
+
+  const board = document.querySelector(".board");
+  board.innerHTML = "";
+
+  const col1 = document.createElement("div");
+  col1.className = "column";
+  const col2 = document.createElement("div");
+  col2.className = "column";
+
+  rounds[currentRound].answers.forEach((ans,i) => {
+    const card = document.createElement("div");
+    card.className = "card";
+    card.innerHTML = `<div class="inner">
+      <div class="front">${i+1}</div>
+      <div class="back">
+        <span>${ans.text}</span>
+        <span class="points">${ans.points}</span>
+      </div>
+    </div>`;
+    card.onclick = () => flipCard(card, ans.points);
+    if(i<3) col1.appendChild(card);
+    else col2.appendChild(card);
+  });
+
+  board.appendChild(col1);
+  board.appendChild(col2);
+}
+
+function flipCard(card, points) {
+  if(card.classList.contains("flipped")) return;
+  card.classList.add("flipped");
+  total += points;
+  document.getElementById("total").innerText = total;
+  fireConfetti();
+}
+
+// navigare runde cu tastatura
+document.addEventListener("keydown", e=>{
+  if(e.key==="ArrowRight" && currentRound<rounds.length-1){
+    currentRound++;
+    renderRound();
+  }
+  if(e.key==="ArrowLeft" && currentRound>0){
+    currentRound--;
+    renderRound();
+  }
+});
+
+renderRound();
+</script>
+
+</body>
+</html>
+
